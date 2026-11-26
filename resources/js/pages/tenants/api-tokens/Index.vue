@@ -118,8 +118,8 @@ function revoke(token: ApiTokenSummary): void {
                     <code class="font-mono"
                         >Authorization: Bearer &lt;token&gt;</code
                     >
-                    to <code class="font-mono">{{ apiBaseUrl }}</code
-                    >, e.g. <code class="font-mono">GET /extensions</code>.
+                    to <code class="font-mono">{{ apiBaseUrl }}</code>, e.g.
+                    <code class="font-mono">GET /extensions</code>.
                 </p>
                 <div>
                     <Button variant="outline" @click="issued = null"
