@@ -8,6 +8,7 @@ import {
     usePoll,
 } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import ExtensionUserController from '@/actions/App/Modules/Softphone/Http/Controllers/ExtensionUserController';
 import ExtensionController from '@/actions/App/Modules/Telephony/Http/Controllers/ExtensionController';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
@@ -46,6 +47,8 @@ type Extension = {
     voicemail_enabled: boolean;
     /** null: the tenant's default profile */
     calling_profile_id: number | null;
+    /** The member who uses it (and gets it in the softphone app); null: nobody. */
+    user_id: number | null;
     version: number;
     provisioning: ProvisioningState | null;
 };
@@ -78,6 +81,7 @@ const props = defineProps<{
     nextNumber: string | null;
     statuses: { value: ExtensionStatus; label: string }[];
     callingProfiles: { id: number; name: string; is_default: boolean }[];
+    members: { id: number; name: string }[];
     canManage: boolean;
     provisioningStalled: ProvisioningStall | null;
 }>();
@@ -228,6 +232,29 @@ function setCallingProfile(extension: Extension, value: string): void {
                 calling_profile_id: value === '' ? null : Number(value),
                 version: extension.version,
             },
+            preserveScroll: true,
+            preserveState: false,
+        },
+    );
+}
+
+/** "" is nobody. */
+const userOptions = computed(() => [
+    { value: '', label: 'Nobody' },
+    ...props.members.map((member) => ({
+        value: String(member.id),
+        label: member.name,
+    })),
+]);
+
+function setUser(extension: Extension, value: string): void {
+    router.visit(
+        ExtensionUserController.update({
+            tenant: tenant.value.slug,
+            extension: extension.id,
+        }),
+        {
+            data: { user_id: value === '' ? null : Number(value) },
             preserveScroll: true,
             preserveState: false,
         },
@@ -483,6 +510,7 @@ function remove(extension: Extension): void {
             :message="
                 errors.extension ??
                 errors.calling_profile_id ??
+                errors.user_id ??
                 errors.voicemail ??
                 errors.display_name ??
                 errors.status
@@ -495,6 +523,7 @@ function remove(extension: Extension): void {
                     <tr>
                         <th class="px-4 py-2 font-medium">Number</th>
                         <th class="px-4 py-2 font-medium">Name</th>
+                        <th class="px-4 py-2 font-medium">User</th>
                         <th class="px-4 py-2 font-medium">Status</th>
                         <th
                             v-if="assignment?.voicemail"
@@ -518,6 +547,29 @@ function remove(extension: Extension): void {
                             {{ extension.extension_number }}
                         </td>
                         <td class="px-4 py-2">{{ extension.display_name }}</td>
+                        <td class="px-4 py-2">
+                            <NativeSelect
+                                v-if="canManage"
+                                class="w-44"
+                                :aria-label="`User of ${extension.extension_number}`"
+                                :options="userOptions"
+                                :model-value="
+                                    extension.user_id === null
+                                        ? ''
+                                        : String(extension.user_id)
+                                "
+                                @update:model-value="
+                                    (value) => setUser(extension, value)
+                                "
+                            />
+                            <span v-else class="text-xs">{{
+                                userOptions.find(
+                                    (option) =>
+                                        option.value ===
+                                        String(extension.user_id ?? ''),
+                                )?.label
+                            }}</span>
+                        </td>
                         <td class="px-4 py-2">
                             <NativeSelect
                                 v-if="canManage"
@@ -654,7 +706,7 @@ function remove(extension: Extension): void {
                     <tr v-if="extensions.length === 0">
                         <td
                             :colspan="
-                                (canManage ? 7 : 6) +
+                                (canManage ? 8 : 7) +
                                 (assignment?.voicemail ? 1 : 0)
                             "
                             class="px-4 py-6 text-center text-muted-foreground"

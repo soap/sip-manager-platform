@@ -4,6 +4,7 @@ namespace App\Modules\Tenancy\Actions;
 
 use App\Models\User;
 use App\Modules\Audit\Audit;
+use App\Modules\Softphone\Actions\ManageSoftphoneDevices;
 use App\Modules\Tenancy\Enums\TenantRole;
 use App\Modules\Tenancy\Models\TenantMembership;
 use App\Modules\Tenancy\TenantContext;
@@ -13,7 +14,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Adds, changes and removes members of the tenant in the context. Only owners (and platform
  * admins) hand out or take away the owner role, and a tenant always keeps at least one owner.
- * A removed member's API tokens of the tenant are revoked with the membership.
+ * A removed member's API tokens of the tenant are revoked with the membership, their softphone
+ * devices too, and their extensions are freed.
  */
 class ManageMembers
 {
@@ -22,6 +24,7 @@ class ManageMembers
         private Audit $audit,
         private TenantContext $context,
         private ManageApiTokens $apiTokens,
+        private ManageSoftphoneDevices $softphoneDevices,
     ) {}
 
     public function add(User $actor, string $name, string $email, TenantRole $role): TenantMembership
@@ -67,6 +70,7 @@ class ManageMembers
         DB::transaction(function () use ($membership): void {
             $membership->delete();
             $this->apiTokens->revokeAllOf($membership->user);
+            $this->softphoneDevices->forgetUser($membership->user);
         });
 
         $this->audit->record('member.removed', $membership, ['email' => $membership->user->email, 'role' => $membership->role->value]);

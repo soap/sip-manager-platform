@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Modules\Softphone\Exceptions\SoftphoneError;
+use App\Modules\Softphone\Http\SoftphoneErrorRenderer;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -28,4 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->dontReport(SoftphoneError::class);
+        $exceptions->render(fn (Throwable $exception, Request $request) => app(SoftphoneErrorRenderer::class)->render($exception, $request));
     })->create();

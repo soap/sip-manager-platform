@@ -15,3 +15,4 @@ require __DIR__.'/nodes.php';
 require __DIR__.'/telephony.php';
 require __DIR__.'/provisioning.php';
 require __DIR__.'/call-records.php';
+require __DIR__.'/softphone.php';

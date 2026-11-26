@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Provisioning\Compiler\NumberCompiler;
 use App\Modules\Provisioning\LatestOperations;
 use App\Modules\Provisioning\ProvisioningHealth;
+use App\Modules\Softphone\Models\UserExtension;
 use App\Modules\Telephony\Actions\ManageExtensions;
 use App\Modules\Telephony\Enums\ExtensionStatus;
 use App\Modules\Telephony\ExtensionRegistrations;
@@ -14,6 +15,7 @@ use App\Modules\Telephony\Http\Requests\UpdateExtensionRequest;
 use App\Modules\Telephony\Models\CallingProfile;
 use App\Modules\Telephony\Models\Extension;
 use App\Modules\Tenancy\Models\Tenant;
+use App\Modules\Tenancy\Models\TenantMembership;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -33,6 +35,7 @@ class ExtensionController extends Controller
         $assignment = $tenant->pbxAssignment()->with(['node'])->first();
         $list = Extension::query()->orderBy('extension_number')->get();
         $operations = $latest->of($tenant->id, Extension::MORPH, $list->modelKeys());
+        $users = UserExtension::query()->pluck('user_id', 'extension_id');
 
         return Inertia::render('tenants/extensions/Index', [
             'assignment' => $assignment === null ? null : [
@@ -49,9 +52,15 @@ class ExtensionController extends Controller
                 'status' => $extension->status->value,
                 'voicemail_enabled' => $extension->voicemail_enabled,
                 'calling_profile_id' => $extension->calling_profile_id,
+                'user_id' => $users->get($extension->id),
                 'version' => $extension->version,
                 'provisioning' => $operations->get($extension->id),
             ]),
+            // who may use an extension (and get its SIP account in the softphone app)
+            'members' => TenantMembership::query()->with('user:id,name')->get()
+                ->map(fn (TenantMembership $membership): array => ['id' => $membership->user_id, 'name' => $membership->user->name])
+                ->sortBy('name')
+                ->values(),
             'callingProfiles' => CallingProfile::query()->orderBy('name')->get(['id', 'name', 'is_default'])->map(fn (CallingProfile $profile): array => $profile->only('id', 'name', 'is_default')),
             // read live from the node after the page shows, so a slow or unreachable node never holds it up
             'registrations' => Inertia::defer(fn (): array => $registrations->of($list)),

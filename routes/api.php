@@ -2,6 +2,10 @@
 
 use App\Http\Middleware\Idempotent;
 use App\Modules\Provisioning\Http\Controllers\Api\OperationController;
+use App\Modules\Softphone\Http\Controllers\Api\AuthController as SoftphoneAuthController;
+use App\Modules\Softphone\Http\Controllers\Api\DeviceController as SoftphoneDeviceController;
+use App\Modules\Softphone\Http\Middleware\AssignCorrelationId;
+use App\Modules\Softphone\Http\Middleware\SetSoftphoneTenant;
 use App\Modules\Telephony\Http\Controllers\Api\AuthorizationCodeController;
 use App\Modules\Telephony\Http\Controllers\Api\CallingProfileController;
 use App\Modules\Telephony\Http\Controllers\Api\CrossTenantController;
@@ -54,5 +58,21 @@ Route::prefix('v1')->name('api.v1.')->middleware(['auth:sanctum', SetApiTenant::
         Route::delete('authorization-codes/{code}', [AuthorizationCodeController::class, 'destroy'])->whereNumber('code')->name('authorization-codes.destroy');
 
         Route::patch('cross-tenant', [CrossTenantController::class, 'update'])->name('cross-tenant.update');
+    });
+});
+
+/*
+| The softphone app's API (softphone plan §4.3). Its tokens come from auth/login, work in one tenant
+| and only here; errors have their own envelope (SoftphoneErrorRenderer).
+*/
+
+Route::prefix('v1/softphone')->name('api.v1.softphone.')->middleware(AssignCorrelationId::class)->group(function (): void {
+    Route::post('auth/login', [SoftphoneAuthController::class, 'login'])->middleware('throttle:softphone-login')->name('auth.login');
+
+    Route::middleware(['auth:sanctum', SetSoftphoneTenant::class, 'throttle:api'])->group(function (): void {
+        Route::post('auth/logout', [SoftphoneAuthController::class, 'logout'])->name('auth.logout');
+        Route::get('me', [SoftphoneAuthController::class, 'me'])->name('me');
+        Route::post('devices/register', [SoftphoneDeviceController::class, 'register'])->name('devices.register');
+        Route::delete('devices/{device}', [SoftphoneDeviceController::class, 'destroy'])->name('devices.destroy');
     });
 });

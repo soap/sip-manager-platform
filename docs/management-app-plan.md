@@ -487,7 +487,7 @@ API (ตาม §12 ของ v1.1) — Idempotency-Key บน POST, `If-Match`/
 หน้าจอ (Inertia/Vue) — ✅ = มีแล้ว:
 
 - **Platform admin**: ✅ Nodes (`/admin/nodes`: sync, สถานะ endpoint, ทดสอบการเชื่อมต่อ, assign tenant), ✅ Tenants (`/admin/tenants`), ✅ Operations (`/admin/operations`: ทั้งระบบ, retry), ✅ Drift report (ในการ์ดของแต่ละ node ที่ `/admin/nodes` + ปุ่ม Reconcile now)
-- **Tenant** (`/t/{slug}/…`): ✅ Dashboard, Extensions (สร้าง/แก้/ปิด, รหัส SIP แสดงครั้งเดียว, หมุนรหัส, voicemail + PIN, calling profile, สถานะ register, reapply), Ring groups, Pickup groups (`/pickup-groups`), Calling permissions (`/calling`), Members, Audit log, API tokens, Operations (`/t/{slug}/operations`); Call history (`/t/{slug}/calls`); ⏳ Devices
+- **Tenant** (`/t/{slug}/…`): ✅ Dashboard, Extensions (สร้าง/แก้/ปิด, รหัส SIP แสดงครั้งเดียว, หมุนรหัส, voicemail + PIN, calling profile, สถานะ register, reapply), Ring groups, Pickup groups (`/pickup-groups`), Calling permissions (`/calling`), Members, Audit log, API tokens, Operations (`/t/{slug}/operations`); Call history (`/t/{slug}/calls`); Softphone devices (`/t/{slug}/softphone-devices`)
 
 ---
 
@@ -532,9 +532,9 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 
 ---
 
-## 12. สถานะ (29 ต.ค. 2026)
+## 12. สถานะ (8 พ.ย. 2026)
 
-งานทั้งหมดด้านล่างของ sip-manager commit ลง `main` แล้ว (19–29 ต.ค. 2026; ข้อความ "ยังไม่ commit" ในหัวข้อย่อยหมายถึง ณ วันที่เขียน) — ส่วนของ SIP Deployer ให้ตรวจใน repo นั้น
+งานของ sip-manager ด้านล่าง commit ลง `main` แล้วถึง D8 (19 ต.ค.–5 พ.ย. 2026, commit ระบุในแต่ละหัวข้อ); Softphone API ยังไม่ commit — ส่วนของ SIP Deployer ให้ตรวจใน repo นั้น
 
 ### M0 — SIP Deployer
 
@@ -543,7 +543,7 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 - ⏳ ทดสอบบน server จริง: `opensips -C`, fail2ban, Asterisk 22.11.0, PAI ปลอม, VPC bind
 - หมายเหตุ: ถ้า SIP Deployer อยู่หลัง load balancer/Cloudflare ต้องตั้ง TrustProxies ไม่งั้น `$request->ip()` จะเป็น IP ของ proxy
 
-### M1 — sip-manager (`D:\Coding\laravel\soap\sip-manager`, ยังไม่ commit)
+### M1 — sip-manager (`D:\Coding\laravel\soap\sip-manager`, commit `cc96545`)
 
 - Laravel 13 + Inertia 3 + Vue 3 + TypeScript (Laravel Vue starter kit, main) + Wayfinder + Tailwind 4, Fortify: **2FA, email verification, password confirmation; ปิด registration และ passkeys**
 - Pest 4 (แปลงจาก PHPUnit), Laravel Boost 2 (guidelines ใน `AGENTS.md`, `CLAUDE.md` = `@AGENTS.md`), Sanctum (API v1 ว่าง รอ M5), `.env.example` = PostgreSQL; tests ใช้ SQLite in-memory
@@ -555,7 +555,7 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 - 84 tests ผ่าน, vue-tsc/lint/format ผ่าน, build ผ่าน
 - **ยังไม่ทำ/เลื่อน:** Horizon (ต้องใช้ ext-pcntl ซึ่งไม่มีบน Windows — ติดตั้งบน server ตอน deploy), ~~Larastan ยังไม่ได้รัน~~ (รันแล้ว ผ่าน), ~~`tenant_number_ranges` ย้ายไป M2~~ (ทำแล้วใน M2)
 
-### M2 — Nodes (19 ต.ค. 2026, ยังไม่ commit)
+### M2 — Nodes (19 ต.ค. 2026, commit `4df8139`, `c4581c6`)
 
 - **SIP Deployer client** (`app/Modules/Nodes/SipDeployer.php`): `SIP_DEPLOYER_URL` + `SIP_DEPLOYER_TOKEN` ใน `config/services.php`; connect timeout 3s / timeout 10s; retry เฉพาะ connection error, 5xx, 429; 401/403 แจ้งสาเหตุ (token, ability, allowed addresses)
 - **`pbx_nodes`** (`deployer_server_id` unique, manifest_version, name, hostname, sip_domain, environment, status, region, addresses/services/endpoints/dialplan jsonb, credentials_version, connection_checks, checked_at, synced_at, removed_at) — node ที่หายจาก manifest ใส่ `removed_at` (ไม่ลบ) และกลับมาได้เมื่อมีใน manifest อีกครั้ง; รับเฉพาะ `manifest_version` 1 (อื่นข้าม + log)
@@ -569,7 +569,7 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 - **ข้อสังเกตจากการทดสอบ lab:** ถ้าเชื่อมต่อจากเครื่องนอก VPC ต้องใส่เฉพาะ public IP ใน `management_app_cidrs` ของ server แล้ว reinstall ทั้ง OpenSIPS และ Asterisk (มี private CIDR ปน = SIP Deployer ส่ง private IP เป็น management address); reinstall ที่ fail ด้วย "database is locked" มาจาก SQLite ของ SIP Deployer (`journal_mode=delete`, `DEFERRED`) — เสนอ WAL + `IMMEDIATE` + `busy_timeout`
 - ยังไม่ทำ: `manifest_checksum` (ตอนนี้เขียนทับทุกรอบ sync), `role=primary` ใน assignments (MVP มีแค่ primary), status `detached` (ใช้ `removed_at` แทน)
 
-### M3/M4 — โทรภายใน tenant (20 ต.ค. 2026, ยังไม่ commit)
+### M3/M4 — โทรภายใน tenant (20 ต.ค. 2026, commit `18988f1`, `7130029`)
 
 - **Telephony:** `dial_numbers` (D5), `sip_credentials` (D4: encrypted, 20 ตัวอักษร/ตัวเลข), `extensions.version` (optimistic lock; PATCH ส่ง `version`); สร้าง extension = extension + dial number + credential + provisioning ใน transaction เดียว; หน้า Extensions แสดงรหัสผ่าน SIP ครั้งเดียว, สถานะบน PBX (poll ทุก 3s ระหว่างทำงาน), ปุ่ม New password / Retry
 - **Infrastructure (M3 บางส่วน):** `OpenSipsDbAdapter` (replace/read `subscriber` ต่อ username), `Asterisk\RealtimeAdapter` (replace/read exten ใน context `managed`) — ยังไม่มี `AmiClient` และ integration test ใน Docker
@@ -586,7 +586,7 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 
 - **Ring group ทดสอบด้วยโทรศัพท์แล้ว** (20 ต.ค. 2026)
 
-### Voicemail (20 ต.ค. 2026, ยังไม่ commit)
+### Voicemail (20 ต.ค. 2026, commit `ba501a4`)
 
 - `extensions.voicemail_enabled` + `voicemail_pin` (6 หลัก, encrypted; แสดงครั้งเดียวตอนเปิด/ตั้งใหม่ เหมือนรหัส SIP) — เปิดได้เฉพาะ node ที่มี feature `voicemail`
 - Compile ตาม §6.2: แถว `asterisk.voicemail` (context `t<prefix>`, mailbox = เบอร์, password = PIN, fullname = ชื่อ extension); dialplan หลัง Dial = `VoiceMail(<n>@t<prefix>,${IF($["${DIALSTATUS}" = "BUSY"]?b:u)})` แล้ว `Hangup()`; feature code ร่วม `*97` = `VoiceMailMain(${CALLERID(num)}@t${CALLERID(num):0:2})` เขียนทุกครั้งที่ apply (เหมือน `denied`); extension ที่ปิด/ลบ/tenant suspended = ลบแถว voicemail (ไฟล์ข้อความบน node ยังอยู่); read-back รวมแถว voicemail
@@ -594,7 +594,7 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 - ทดสอบบน node lab: 20101–20103 มี mailbox, `*97` และ dialplan ถูกต้อง (`applied`); **ทดสอบด้วยโทรศัพท์แล้ว** — ฝากข้อความ, `*97` + PIN, ฟัง/ลบข้อความได้ (DTMF แบบ RFC2833 ผ่าน rtpengine ถึง Asterisk ปกติ; โทรศัพท์ต้องตั้ง DTMF เป็น RFC2833 เพราะ endpoint `opensips` เป็น `dtmf_mode = rfc4733`)
 - ข้อจำกัด: (1) PIN ที่เปลี่ยนจากเมนู `*97` จะถูกเขียนทับด้วย PIN ในระบบเมื่อ apply extension ครั้งถัดไป; (2) ไฟไฟข้อความ (MWI) ยังไม่ทำงาน เพราะโทรศัพท์ register ที่ OpenSIPS ไม่ใช่ Asterisk — ต้องให้ SIP Deployer ตั้ง MWI ผ่าน OpenSIPS หรือ subscribe; (3) voicemail-to-email ยังไม่มี (node ไม่มี MTA)
 
-### AmiClient + read-back ผ่าน AMI (20 ต.ค. 2026, ยังไม่ commit)
+### AmiClient + read-back ผ่าน AMI (20 ต.ค. 2026, commit `c68239d`)
 
 - `Infrastructure\Asterisk\AmiClient`: socket แบบ blocking, ทีละ action, จับคู่คำตอบด้วย ActionID (`sip-manager-<n>`), login แบบ `Events: off` แล้วข้าม event อื่น, รองรับ action ที่ส่ง event list (`EventList: start` … `Complete`), `getvar()`, `command()` (Output lines), `logoff()`; ปฏิเสธ field ที่มี CR/LF; `AmiMessage` (parser, key ไม่สนตัวพิมพ์, key ซ้ำต่อกันด้วย `\n`)
 - Error: `AmiUnavailable` (ต่อไม่ได้/timeout/ปิดการเชื่อมต่อ/ไม่ใช่ AMI → retry, `node_unreachable`), `AmiActionFailed` (`Response: Error`; Login → `node_auth_failed`, อื่น → `ami_error`; ไม่ retry)
@@ -604,7 +604,7 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 - ~~**ข้อจำกัด:** ตราบที่ node ยังเปิด `direct_dial` (`_X.`) priority 1 ของเบอร์ใดก็ "มี" เสมอ~~ — ปิด direct_dial บน node lab แล้ว (ดูด้านล่าง)
 - 198 tests ผ่าน, Larastan ผ่าน
 
-### API v1 (20 ต.ค. 2026, ยังไม่ commit)
+### API v1 (20 ต.ค. 2026, commit `20530f7`)
 
 - **API tokens** (หน้า `/t/{slug}/api-tokens`, owner/admin): Sanctum token ของ user ผูกกับ tenant เดียว (`personal_access_tokens.tenant_id`, model `ApiToken`); สิทธิ์ `read` หรือ `read+write`; หมดอายุ 30/90/365 วัน หรือไม่หมด; แสดง token ครั้งเดียว เก็บแค่ hash; revoke ได้; เอาสมาชิกออก = ลบ token ของเขาใน tenant นั้น; audit `api_token.created/revoked`
 - คำขอ API ทำในนาม user ของ token ด้วย role ณ ตอนนั้น (member ที่ถือ write token ก็เขียนไม่ได้); tenant มาจาก token เท่านั้น (`SetApiTenant`): token ไม่มี tenant / user ไม่ได้เป็นสมาชิกแล้ว / tenant suspended = 403; Sanctum `guard => []` (ไม่รับ session ของหน้าเว็บ)
@@ -636,7 +636,7 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 - test ใน `OpenSipsConfigTest`; 267 tests ผ่าน
 - ติดตั้งบน node lab: Reinstall Asterisk (run 13) เขียน opensips.cfg ใหม่ ตรวจด้วย `opensips -C` แล้ว restart; ทดสอบจริง: OPTIONS จาก `foreign.example` ถึง `20101@168.144.99.9` ได้ `403 Foreign caller forbidden`
 
-### Extension ที่ปิดไม่ทำให้ fail2ban แบน IP (20 ต.ค. 2026, ยังไม่ commit ทั้งสอง repo)
+### Extension ที่ปิดไม่ทำให้ fail2ban แบน IP (20 ต.ค. 2026, sip-manager commit `d42fb45`; sip-deployer ตรวจใน repo นั้น)
 
 - **ข้อตกลงระหว่างสองแอป:** subscriber ที่ `ha1 = "disabled"` = บัญชีที่ถูกปิด (digest จริงเป็น hex จึงไม่ชนกัน) — ไม่ต้องเปลี่ยน schema
 - sip-manager: extension ที่ปิด / tenant หรือ assignment ถูก suspend → compile เป็น subscriber `ha1 = ha1_sha256 = "disabled"` (`NumberCompiler::DISABLED_HA1`) แทนการลบแถว; ลบ extension ยังลบแถว (เบอร์นำกลับมาใช้ได้); ring group ไม่มี subscriber
@@ -647,7 +647,7 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 
 - ✅ ยืนยันแล้ว (21 ต.ค.): Yealink 20101 และ 20103 register ใหม่ได้ด้วย cfg ใหม่ — เส้นทาง auth ปกติไม่กระทบ
 
-### สถานะ register ในหน้า Extensions และ API (21 ต.ค. 2026, ยังไม่ commit)
+### สถานะ register ในหน้า Extensions และ API (21 ต.ค. 2026, commit `759ba6e`)
 
 - `OpenSipsDbAdapter::registrations()` อ่าน `opensips.location` ของหลายเบอร์ใน query เดียว เฉพาะที่ยังไม่หมดอายุ (`expires = 0` หรือ `> unix_timestamp()` ของ node — แถวที่หมดอายุแล้วยังค้างในตาราง); address จาก `received` (มี NAT) หรือ `contact`, รองรับ IPv6; `last_modified` เป็น UTC
 - `ExtensionRegistrations`: สถานะต่อ extension `registered` / `not_registered` / `unknown` (node ติดต่อไม่ได้ = unknown + log warning ไม่ทำให้หน้าพัง) พร้อม contacts (address, user_agent, registered_at, expires_at)
@@ -656,14 +656,14 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 - ข้อจำกัด: ช้าได้ ~1 นาที (sql-write-back); เครื่องที่ปิดโดยไม่ unregister ยังแสดง Registered จนหมดอายุ
 - ทดสอบกับ node lab: 20101/20103 (Yealink) registered พร้อม address และ user agent ถูกต้อง; 221 tests ผ่าน, Larastan, vue-tsc, build ผ่าน
 
-### D6 — โดเมนต่อ tenant (21 ต.ค. 2026, ยังไม่ commit ทั้งสอง repo)
+### D6 — โดเมนต่อ tenant (21 ต.ค. 2026, sip-manager commit `587b7e2`; sip-deployer ตรวจใน repo นั้น)
 
 - **SIP Deployer:** `opensips.cfg` — `domain` module (`db_mode 0`), `usrloc use_domain 1`; REGISTER ไปโดเมนที่ไม่รู้จัก = `403 Unknown domain` (ก่อน auth); ผู้โทรต้องเป็นโดเมนของ node (`is_myself`) หรือโดเมน tenant (`is_domain_local` + attrs = code 4 หลัก) — ไม่มี code = `403 Domain has no tenant` (ก่อน auth); INVITE ไป Asterisk = `$rU = "<code>$rU"`; โทรศัพท์ส่งไปโดเมน tenant อื่นตรง ๆ = `403 Relay Forbidden`; จาก Asterisk: `route[tenant_destination]` หาโดเมนจาก attrs (`sql_select_one`) แล้ว `lookup`; `CreateOpenSipsDatabase` สร้างตารางทีละ module (เพิ่ม `domain` ให้ DB เดิมได้); `[from-opensips]` `_XXXX*43`; manifest `dialplan.tenant_routing = domain`, `tenant_code_digits = 4`; 317 tests ผ่าน — **ยังไม่ได้ reinstall node lab / `opensips -C`**
 - **sip-manager:** `tenants.code` (1000–9999, max+1) + `sip_domain` (`<slug>.<SIP_TENANT_DOMAIN_SUFFIX>`, กำหนดตอนสร้าง tenant); ลบ `tenant_number_ranges`; unique ต่อ tenant ใน `extensions`/`dial_numbers`/`sip_credentials`; กติกาเลข `NumberAllocator::PATTERN` (2–5 หลัก, ไม่ขึ้นต้น 0/8/9, ไม่มี 1xx, ไม่ใช่ 1155/1669); assign/unassign = revision `domain:<code>`; revision เบอร์ = `number:<code><n>`; compiler ไม่มี `GotoIf` แล้ว, `Dial(PJSIP/<code><n>@opensips)`, voicemail `t<code>`, `<code>*97`; adapter แยกตาม (username, domain) / (context, mailbox); node ที่ยังไม่มี `tenant_routing` = assign ไม่ได้และ apply เป็น `node_capability`; 225 tests, Larastan, vue-tsc, lint, build ผ่าน
 - migration แก้ไฟล์เดิม (เริ่มใหม่ — `migrate:fresh`)
 - **บทเรียนจาก node lab (22 ต.ค.):** เมื่อโหลด `domain` module แล้ว `is_myself()` เป็นจริงกับทุกโดเมนในตาราง `domain` ด้วย — cfg แรกตรวจ `is_myself` ก่อน โทรศัพท์ทุก tenant จึงได้ `403 Domain has no tenant`; แก้เป็นตรวจ `is_domain_local` ก่อน และอ่าน code ด้วย `sql_select_one`; วิธีหาสาเหตุ: ใส่ค่าตัวแปรใน reason ของ 403 ชั่วคราว แล้วส่ง INVITE ทดสอบ (ก่อน auth ไม่นับ fail2ban)
 
-### D7 — สิทธิ์การโทร + รหัสอนุญาต + โทรข้าม tenant (29 ต.ค. 2026, ยังไม่ commit)
+### D7 — สิทธิ์การโทร + รหัสอนุญาต + โทรข้าม tenant (29 ต.ค. 2026, commit `bae1949`)
 
 - **ข้อมูล** (migration ใหม่ ไม่ต้อง `migrate:fresh`): `calling_profiles` (categories = map หมวด → `allow`/`code`, ไม่มี = `deny`), `calling_profile_destinations`, `authorization_codes` (เก็บแค่ `node_hash`), `tenants.cross_tenant_inbound` + `auth_salt` (เติมให้ tenant เดิมใน migration), `tenant_inbound_allowlist`, `extensions.calling_profile_id` (null = default); `CreateTenant` สร้าง 5 profile เริ่มต้น ("Internal only" เป็น default)
 - **Compile:** `NumberCompiler` เขียน `<code>p<ext>` → `Return(<flags>)` ใน `number:` (extension ที่ปิด = ไม่มีแถว → `Gosub` ล้ม = โทรนอก tenant ไม่ได้); `CallingCompiler` → target `calling:<code>` เป็นเจ้าของ exten ที่ขึ้นต้น `_<code>`, `<code>a`, `<code>x` ทั้งหมด (`RealtimeAdapter::replaceExtensStartingWith`, เทียบด้วย `substr` ไม่ใช่ `LIKE` เพราะ `_`); tenant suspended / ไม่อยู่บน node = ลบทั้งหมด; AMI ตรวจ pattern ด้วยเลขตัวอย่างที่ match (`CompiledCalling::probeNumber`)
@@ -677,7 +677,7 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 - ✅ ทดสอบด้วยโทรศัพท์จริงระหว่าง 2 tenant (29 ต.ค. 2026, tenant 1000/1001): "Internal only" → denied ("not in service"); "Other tenants" + ปลายทาง `all` → ดัง; "Internal, others with a code" + รหัสอนุญาต → ดัง — กดข้าม tenant ต้องมี `8` นำ (`81000201`); กด `1000201` ตรง ๆ = 404 เพราะ OpenSIPS เติม code ของผู้โทร
 - ยังไม่ได้: หมวดโทรออก (รอ trunk, Phase 4); นับ `AuthCodeFailed` (Phase 3); `emergency_numbers`
 
-### งานรอบ 29 ต.ค. 2026 (บ่าย, ยังไม่ commit)
+### งานรอบ 29 ต.ค. 2026 (บ่าย, commit `af5cd11`)
 
 - tenant ที่สร้างก่อน D7 ไม่มี calling profile (สร้างเฉพาะใน `CreateTenant`) → migration `create_default_calling_profiles_for_existing_tenants` เรียก `ManageCallingProfiles::createDefaults()` ให้ tenant ที่ยังไม่มี
 - relay หยุดทั้งที่ `schedule:work` รัน: lock ของ `withoutOverlapping()` ค้าง 24 ชม. หลังปิด `composer run dev` ระหว่าง relay ทำงาน (`schedule:list` แสดง "Has Mutex"; แก้ทันทีด้วย `php artisan schedule:clear-cache`) → lock หมดอายุ 1 นาที (`provisioning:relay`, `authorization-codes:expire`) / 10 นาที (`nodes:sync`)
@@ -690,7 +690,7 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 - CaptainHook (`captainhook.json`): commit-msg (Beams: subject ≤ 50, body ≤ 72), pre-commit (PHP lint, `pint --dirty --test`, `npm run check`), pre-push (phpstan, tests)
 - README ระบุวิธีติดตั้ง, process ที่ต้องรัน และโครงสร้าง module
 
-### M6 — Reconciler + drift report (29 ต.ค. 2026) ✅
+### M6 — Reconciler + drift report (29 ต.ค. 2026, commit `b4bb994`) ✅
 
 - `ReconcileNode` ต่อ node: compile desired state ของทุก tenant บน node (`domain:`, `calling:`, `number:` ทุกเบอร์ใน `dial_numbers` ของ node, + `denied` และ `<code>*97`) แล้วเทียบกับแถวจริงด้วย `NodeReadBack` (แยกออกจาก `ApplyRevision` — read-back เดียวกัน)
 - ผล: **missing / changed** → `RequestProvisioning` ใหม่ทีละ target (type `reconciled`, ผ่าน pipeline เดิม: retry, read-back, AMI, เห็นใน Operations); **unexpected** (exten ใน `managed`, subscriber ในโดเมนของ tenant, แถว `domain` ที่ไม่มี target ไหนเป็นเจ้าของ) → รายงานอย่างเดียว; exten เกินภายใต้ prefix ที่ `calling:` เป็นเจ้าของ (`_<code>`, `<code>a`, `<code>x`) นับเป็น changed ของ `calling:` (เขียนใหม่ = ลบออก); target ที่มี revision ค้าง (draft/validated/applying) ข้าม
@@ -699,7 +699,7 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 - node lab (report-only, 29 ต.ค.): 8 targets ตรงหมด; unexpected 7 = exten เก่าจากรูปแบบเลข D1 (`20101`, `20102`, `20103`, `20500`, `30101`, `30102`) และ `*97` ร่วมเดิม — ลบมือได้เมื่อแน่ใจ
 - ยังไม่ทำ: เทียบ mailbox ที่ไม่มีเจ้าของ (unexpected voicemail rows)
 
-### M7 (ส่วนแรก) — CDR sync (29 ต.ค. 2026)
+### M7 (ส่วนแรก) — CDR sync (29 ต.ค. 2026, commit `ac952c0`)
 
 - ตาราง `cdr` บน node (Alembic) ไม่มี primary key/index → อ่านตามช่วงเวลา `end`: `cdr_cursors.synced_until` ต่อ node, อ่านย้อน 5 นาที (`LAG_MINUTES`) แล้ว upsert ด้วย (node, `uniqueid`, `sequence`); sync แรกเริ่มจากแถวเก่าสุด ทีละช่วง 6 ชม. สูงสุด 40 ช่วงต่อรอบ; เวลาใน `cdr` เป็นเวลาท้องถิ่นของ node (`SIP_CDR_TIMEZONE`, default UTC — node lab ตรงกับ UTC)
 - `call_records`: tenant ทั้งสองฝั่งจาก `CallParties` — `dst` = `<code><เลข>` (ภายใน), `<code>8<code อื่น><เลข>` (ข้าม tenant ที่ยังไม่ผ่าน), `src` = `8<code><เลข>` เมื่อสายข้าม tenant ผ่านแล้ว; status จาก `disposition` (`ANSWERED/NO ANSWER/BUSY`, อื่นๆ = failed) ยกเว้น `dst=denied` = denied; `authorization_code_id` จาก `userfield = authcode:<id>` เฉพาะรหัสของ tenant ผู้โทร; เก็บคอลัมน์ CDR ดิบไว้ด้วย; prune 13 เดือน (`model:prune`)
@@ -708,7 +708,7 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 - **denied ต่อ tenant:** สายที่ถูกปฏิเสธเดิมจบที่ `denied` ร่วม (`src` เลขเปล่า, `dst=denied` → ไม่รู้ tenant) → ตอนนี้ทุก `Goto` ไป `<code>denied` (Playback `ss-noservice`, Hangup 21) เป็นของ `calling:<code>` (prefix ที่ owned เพิ่ม `<code>denied`); tenant ที่ถูกระงับยังคง `<code>denied` ไว้ (state `suspended`) เพราะเบอร์ที่ปิดชี้ไปที่นั่น; `denied` ร่วมยังเขียนไว้สำหรับแถวเก่า. ใน CDR: `dst=<code>denied` → ผู้โทร = code นั้น (หรือจาก `src` `8<code>…` เมื่อโทรข้าม tenant ไปเบอร์ที่ปิด แล้ว code นั้นคือผู้รับ); เลขที่กดหายไป. node lab: reconcile เขียน calling ใหม่ 2 tenant แล้ว clean; `channel originate Local/10010812345678@from-opensips` → CDR `dst=1001denied`, call record = tenant 1001, denied
 - ยังไม่ทำ: registration snapshots, dashboard, alerts, `GET call-records` ใน API
 
-### M7 (ส่วนที่สอง) — AMI listener (31 ต.ค. 2026, ยังไม่ commit)
+### M7 (ส่วนที่สอง) — AMI listener (31 ต.ค. 2026, commit `21e13fd`)
 
 - `Infrastructure\Asterisk\AmiEventStream`: login ด้วย event mask (ผ่าน `AmiClient::login(…, $events)`) แล้วอ่านแบบ non-blocking (อ่านจนหมดทุกครั้ง ข้อมูลจึงไม่ค้างใน buffer ของ PHP ที่ `stream_select` มองไม่เห็น), `ping()` (ActionID `sip-manager-ping-<n>`), `close()` (Logoff ไม่รอคำตอบ); `AmiClient::encode()` ใช้ร่วมกัน
 - `CallRecords\Listener\CallEventListener` (`ami:listen {node?}` — ไม่ระบุ = ทุก node ที่มี Asterisk + endpoint `ami`): process เดียว ทุก node รอด้วย `stream_select`; อ่านรายชื่อ node ใหม่ทุก 60 วินาที (node ใหม่/ถูกลบ/credential เปลี่ยน = เชื่อมต่อใหม่); Ping เมื่อเงียบ 20 วินาที ไม่ตอบใน 10 วินาที = ตัดแล้วต่อใหม่; backoff 1, 2, 5, 10, 30, 60 วินาที; เก็บเฉพาะ `Newchannel, Newstate, DialBegin, DialEnd, BridgeEnter, BridgeLeave, Hold, Unhold, Hangup, UserEvent, Cdr, Queue*/Agent*` (ไม่เก็บ `Newexten`/`VarSet`); ส่งเป็นชุดทุก 1 วินาทีหรือ 200 event เข้า job `StoreCallEvents` (queue `events`); queue รับไม่ได้ = เก็บไว้ในหน่วยความจำไม่เกิน 10,000; SIGTERM/SIGINT = ส่งที่ค้าง + logoff (ต้องมี ext-pcntl)
@@ -722,13 +722,31 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 - 286 tests, Larastan, vue-tsc, `vp check` ผ่าน
 - ยังไม่ทำ: นับ `AuthCodeFailed` ต่อ caller/tenant + แจ้งเตือน, alert "AMI listener หลุด", wallboard/dashboard จาก call events
 
-### D8 — Call pickup group (5 พ.ย. 2026, ยังไม่ commit)
+### D8 — Call pickup group (5 พ.ย. 2026, commit `21e13fd`, `de0901d`)
 
 - ทำตาม D8: `PickupGroup` + `ManagePickupGroups` (สร้าง/แก้ด้วย `version`/ลบ/reapply, audit `pickup_group.*`, operation `pickup_group.created/updated/deleted`), `PickupGroupDependents` (hook ใน `ManageExtensions::delete` และ `ManageRingGroups`), `NumberCompiler::PICKUP_EXTEN = '*8'` + `pickupMark()`/`ringGroupPickupMark()`, `CallingCompiler::pickup()`
 - หน้า `/t/{slug}/pickup-groups` (รายการ + สร้าง, หน้าแก้, เลือกสมาชิกด้วย checkbox — extension ที่อยู่กลุ่มอื่นเลือกไม่ได้และแสดงชื่อกลุ่ม, สถานะบน PBX, Retry); เมนู "Pickup groups" ใน sidebar; ป้ายใน Operations
 - `PickupGroupTest` 6 tests (สร้าง + revision ที่ขอ, กลุ่มเดียวต่อ extension / สมาชิกต่าง tenant / ชื่อซ้ำ, compile ทั้งฝั่งดังและฝั่งรับรวม ring group, สมาชิกออก + stale version, ลบ extension และลบกลุ่มสุดท้าย, สิทธิ์ member = 403); telephony + provisioning 117 tests, Pint, vue-tsc, `vp check` ผ่าน
 - ยังไม่ทำ: ทดสอบบน node lab ด้วยโทรศัพท์ (201 โทรหา 202, 203 ในกลุ่มเดียวกันกด `*8`; ring group ที่มีสมาชิกในกลุ่ม), ยืนยันว่า node โหลด `app_directed_pickup`, pickup groups ใน API v1, directed pickup (`**<ext>`)
 
+### Softphone API ส่วนแรก (7 พ.ย. 2026, ยังไม่ commit)
+
+ตามแผนของแอป `D:\Android-Studio\SimplySIP-Phone\docs\development-plan.md` §4.1 ข้อ 1–4 และสัญญา §4.3; credential ใช้ทาง (ข) — ทุกเครื่องของ extension ใช้ SIP account ของ extension
+
+- Module `app/Modules/Softphone/`: `user_extensions` (extension มีผู้ใช้ได้ 1 คน, ผู้ใช้มีได้หลาย extension — แอปใช้อันแรกตาม id), `softphone_devices` (ULID, unique tenant+user+`installation_id`, ผูก `personal_access_token_id`), `softphone_events` (context เฉพาะ key ที่ allowlist + scalar เท่านั้น)
+- `/api/v1/softphone`: `auth/login` (throttle `softphone-login` 5/นาที ต่อ email+IP และ 20/นาที ต่อ IP), `auth/logout`, `me`, `devices/register` (201 ครั้งแรก / 200 ซ้ำ, เครื่องที่ revoke แล้ว login ใหม่ = active อีกครั้ง, token เก่าของเครื่องถูกลบ), `DELETE devices/{id}`
+- token ของ softphone: ability `softphone` อย่างเดียว ผูก tenant; `SetSoftphoneTenant` ยอมเฉพาะ token แบบนี้ และ token `read`/`write` เรียก `/softphone/*` ไม่ได้ (และกลับกัน); ไม่แสดงในหน้า API tokens
+- login: เลือก tenant (`tenant_required` + รายชื่อ), 2FA ของ Fortify (`two_factor_required`, code ผิด = 422 `errors.code`, รับ recovery code แล้วใช้ทิ้ง), เพิ่ม code `no_tenant_membership` และ `email_not_verified` (403) นอกสัญญาเดิม
+- error envelope `{error:{code,message}, correlation_id}` เฉพาะ `/api/v1/softphone/*` (`SoftphoneErrorRenderer`), `X-Correlation-ID` ใส่ใน log context และส่งกลับทุก response
+- revoke device = ลบ token ของเครื่อง (แอปได้ 401 ทันที); ลบ member = revoke ทุกเครื่อง + ปล่อย extension
+- เว็บ: คอลัมน์ "User" ในหน้า Extensions (audit `extension.user_assigned`; ย้ายผู้ใช้ = เครื่องของคนเดิมเสีย extension), หน้า `/t/{slug}/softphone-devices` + ปุ่ม Sign out (audit `softphone_device.revoked`)
+- `tests/Feature/Softphone` 24 tests; Pint, Larastan, vue-tsc, `vp check` ผ่าน
+- ยังไม่ทำ: `GET provisioning` (+ `credential_version` ใน `sip_credentials`), `GET call-history`, `device_revoked` ใน provisioning, environment ทดสอบ + ผู้ใช้ทดสอบให้ทีม Android
+
 ### ถัดไป
 
 ✅ หน้า Operations → ✅ M6 → M7: ✅ CDR sync (โค้ด) → ✅ denied ต่อ tenant → ✅ AMI listener (โค้ด + node lab) → ทดสอบ answered/busy/no answer/denied ด้วยโทรศัพท์จริง (ดูทั้ง CDR และ call events) → registration snapshots → alerts (AuthCodeFailed, listener หลุด, CDR sync หยุด) → dashboard
+
+Softphone: commit ส่วนแรก → `GET provisioning` (+ `credential_version`, `device_revoked`) → `GET call-history` → environment + ผู้ใช้ทดสอบให้ทีม Android
+
+D8: ทดสอบ pickup บน node lab ด้วยโทรศัพท์ → pickup groups ใน API v1 → directed pickup (`**<ext>`)

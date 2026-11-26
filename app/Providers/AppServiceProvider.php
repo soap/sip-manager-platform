@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Modules\Nodes\Models\TenantPbxAssignment;
+use App\Modules\Softphone\Models\SoftphoneDevice;
 use App\Modules\Telephony\Models\AuthorizationCode;
 use App\Modules\Telephony\Models\CallingProfile;
 use App\Modules\Telephony\Models\Extension;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Sanctum\Sanctum;
 
@@ -47,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
             TenantPbxAssignment::MORPH => TenantPbxAssignment::class,
             CallingProfile::MORPH => CallingProfile::class,
             AuthorizationCode::MORPH => AuthorizationCode::class,
+            SoftphoneDevice::MORPH => SoftphoneDevice::class,
         ]);
 
         Sanctum::usePersonalAccessTokenModel(ApiToken::class);
@@ -63,6 +66,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(120)->by(
             $request->user()?->currentAccessToken()?->getKey() ?? $request->ip(),
         ));
+
+        // softphone sign-in: per account and address, and a looser cap per address
+        RateLimiter::for('softphone-login', fn (Request $request): array => [
+            Limit::perMinute(5)->by('email:'.Str::lower((string) $request->input('email')).'|'.$request->ip()),
+            Limit::perMinute(20)->by('ip:'.$request->ip()),
+        ]);
     }
 
     /**

@@ -13,6 +13,7 @@ import {
     ScrollText,
     Server,
     ShieldCheck,
+    Smartphone,
     Users,
 } from '@lucide/vue';
 import { computed } from 'vue';
@@ -42,6 +43,7 @@ import { index as pickupGroups } from '@/routes/tenant/pickup-groups';
 import { index as ringGroups } from '@/routes/tenant/ring-groups';
 import { index as members } from '@/routes/tenant/members';
 import { index as operations } from '@/routes/tenant/operations';
+import { index as softphoneDevices } from '@/routes/tenant/softphone-devices';
 import type { NavItem } from '@/types';
 
 const page = usePage();
@@ -124,6 +126,11 @@ const tenantNavItems = computed<NavItem[]>(() => {
                       title: 'Audit log',
                       href: auditLog({ tenant: tenant.slug }),
                       icon: ScrollText,
+                  },
+                  {
+                      title: 'Softphone devices',
+                      href: softphoneDevices({ tenant: tenant.slug }),
+                      icon: Smartphone,
                   },
               ]
             : []),

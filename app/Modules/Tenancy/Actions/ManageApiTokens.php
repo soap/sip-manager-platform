@@ -4,6 +4,7 @@ namespace App\Modules\Tenancy\Actions;
 
 use App\Models\User;
 use App\Modules\Audit\Audit;
+use App\Modules\Softphone\Actions\SignInSoftphone;
 use App\Modules\Tenancy\Enums\ApiAbility;
 use App\Modules\Tenancy\Models\ApiToken;
 use App\Modules\Tenancy\TenantContext;
@@ -46,7 +47,8 @@ class ManageApiTokens
     }
 
     /**
-     * The tenant's tokens, newest first.
+     * The tenant's tokens, newest first. Tokens of the softphone app are left out: they belong to
+     * its devices and go with them.
      *
      * @return Collection<int, ApiToken>
      */
@@ -54,6 +56,7 @@ class ManageApiTokens
     {
         return ApiToken::query()
             ->where('tenant_id', $this->context->id())
+            ->whereJsonDoesntContain('abilities', SignInSoftphone::ABILITY)
             ->with('tokenable')
             ->latest('id')
             ->get();
