@@ -21,8 +21,7 @@ class CreatePlatformAdmin extends Command
 {
     public function handle(): int
     {
-        $emailArgument = $this->argument('email');
-        $email = is_string($emailArgument) ? Str::lower($emailArgument) : '';
+        $email = Str::lower($this->argument('email'));
 
         if (Validator::make(['email' => $email], ['email' => ['required', 'email']])->fails()) {
             $this->error('That is not a valid email address.');
