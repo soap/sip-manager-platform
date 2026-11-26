@@ -686,7 +686,7 @@ Phase 5: IVR (ARI Stasis, versioned flow), TTS, CRM adapter (vTiger ก่อน
 
 - `php artisan dev` / `composer dev` เปิด server ที่พอร์ต **8080** (`AppServiceProvider::configureDevCommands`) — `APP_URL` ใน `.env.example` ยังเป็น `:8000`
 - หน้า Welcome ใหม่ (ภาพรวม architecture: SIP domain ต่อ tenant, node pool, outbox → provisioning, read-back ผ่าน AMI)
-- CI (`.github/workflows/tests.yml`): PHP 8.4 + `pdo_pgsql`, Node 22, PostgreSQL 17 service → `composer setup` + `composer ci:check` (`vp check`, `vue-tsc`, Pint, Larastan, tests)
+- CI (`.github/workflows/tests.yml`): PHP 8.5 + `pdo_pgsql`, Node 22, PostgreSQL 17 service → `composer setup` + `composer ci:check` (`vp check`, `vue-tsc`, Pint, Larastan, tests)
 - CaptainHook (`captainhook.json`): commit-msg (Beams: subject ≤ 50, body ≤ 72), pre-commit (PHP lint, `pint --dirty --test`, `npm run check`), pre-push (phpstan, tests)
 - README ระบุวิธีติดตั้ง, process ที่ต้องรัน และโครงสร้าง module
 

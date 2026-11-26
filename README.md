@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/soap/sip-manager-platform/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/soap/sip-manager-platform/actions/workflows/tests.yml)
 [![Code Style](https://github.com/soap/sip-manager-platform/actions/workflows/lint.yml/badge.svg?branch=main)](https://github.com/soap/sip-manager-platform/actions/workflows/lint.yml)
-![PHP](https://img.shields.io/badge/PHP-8.4%20%7C%208.5-777BB4?logo=php&logoColor=white)
+![PHP](https://img.shields.io/badge/PHP-8.5-777BB4?logo=php&logoColor=white)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
 
 Telephony Management App สำหรับ VoIP แบบหลาย tenant บน OpenSIPS 3.6 + Asterisk 22 — เป็น control plane ที่เก็บ desired state (tenant, extension, ring group, voicemail, สิทธิ์การโทร) ใน PostgreSQL แล้ว compile และเขียนลงฐานข้อมูลของแต่ละ PBX node พร้อมตรวจผลกลับ (read-back)
@@ -31,14 +31,14 @@ Telephony Management App สำหรับ VoIP แบบหลาย tenant �
 
 ## Stack
 
-- PHP 8.4+ / Laravel 13, Fortify (2FA, email verification; ปิด registration), Sanctum 4
+- PHP 8.5+ / Laravel 13, Fortify (2FA, email verification; ปิด registration), Sanctum 4
 - Inertia 3 + Vue 3 + TypeScript, Tailwind 4, Wayfinder, Vite+ (`vp`)
 - PostgreSQL (แอป), MariaDB บน node (ผ่าน connection ต่อ node ที่สร้างตอนใช้งาน)
 - Pest 4, Larastan, Pint, Laravel Boost
 
 ## เริ่มต้นใช้งาน (development)
 
-ต้องมี PHP 8.4+ พร้อม `pdo_pgsql` และ `pdo_mysql`, Composer, Node 22, PostgreSQL
+ต้องมี PHP 8.5+ พร้อม `pdo_pgsql` และ `pdo_mysql`, Composer, Node 22, PostgreSQL
 
 ```bash
 cp .env.example .env          # แก้ DB_*, SIP_DEPLOYER_URL, SIP_DEPLOYER_TOKEN, SIP_TENANT_DOMAIN_SUFFIX
